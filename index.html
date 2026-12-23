@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8a1f4d">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Sufyan Calculator</title>
+<meta name="claude:search" content="Sufyan Calculator is a searchable set of laboratory calculators. Pick a test, enter values, and see the result, formula and limitations.">
+<style>
+:root{--bg:#eef3f2;--card:#fff;--ink:#14242b;--mute:#53666d;--line:#c9d6d5;--acc:#8a1f4d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101a1e;--card:#18262b;--ink:#e6eeee;--mute:#9db1b5;--line:#31454b;--acc:#f08ab4;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101a1e;--card:#18262b;--ink:#e6eeee;--mute:#9db1b5;--line:#31454b;--acc:#f08ab4;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:36rem;margin:auto;padding:1rem}
+h1{margin:.5rem 0 0;font-size:2rem;color:var(--acc)}
+p{color:var(--mute);margin:.4rem 0}
+input,select{width:100%;padding:.65rem;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+#q{background:var(--card);margin:.8rem 0}
+details{background:var(--card);border-bottom:1px solid var(--line);padding:0 .9rem}
+summary{padding:.85rem 0;font-weight:600;cursor:pointer}
+label{display:block;margin:.5rem 0;font-size:.9rem}
+output{display:block;font-size:1.6rem;font-weight:700;color:var(--acc);margin:.8rem 0;font-variant-numeric:tabular-nums}
+button{font:inherit;padding:.4rem 1rem;border:1px solid var(--line);border-radius:6px;background:none;color:var(--ink);margin-bottom:.9rem}
+small{display:block;color:var(--mute);margin-bottom:.6rem}
+h1{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;margin:-1rem -1rem 0;padding:1rem;background:var(--acc);color:var(--bg);font-size:1.4rem}
+main{padding-bottom:5.5rem}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+details{border:0;border-radius:16px}
+details[hidden]{display:none}
+summary{list-style:none;min-height:5.5rem;display:flex;align-items:flex-end}
+summary::-webkit-details-marker{display:none}
+details[open]{position:fixed;inset:0;z-index:5;overflow:auto;border-radius:0;padding:calc(env(safe-area-inset-top,0px) + .5rem) 1.2rem calc(env(safe-area-inset-bottom,0px) + 1rem);background:var(--card)}
+details[open] summary{min-height:0;font-size:1.3rem}
+details[open] summary::before{content:"‹";font-size:2rem;margin-right:.8rem;color:var(--acc);line-height:1}
+input,select{min-height:3rem;border-radius:12px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;margin:0;border:0;border-radius:0;min-height:3.8rem;padding:.3rem;font-size:.85rem}
+nav button[aria-pressed=true]{color:var(--acc);font-weight:700;box-shadow:inset 0 3px var(--acc)}
+</style></head><body><main>
+<h1>Sufyan Calculator</h1>
+<p>Laboratory calculations in one place. Check units before you calculate.</p>
+<input id="q" type="search" placeholder="Search a test" aria-label="Search a test">
+<div id="list"></div>
+<p id="none" hidden>No calculator matches. Try another name.</p>
+<p><small>For trained laboratory staff and students. These formulas have not been clinically validated here. Follow your lab’s SOPs and reference ranges, and do not use a result alone for diagnosis or treatment. No patient data is saved.</small></p>
+</main>
+<nav></nav>
+<script>
+const S=["Sex",["Male","Female"]];
+const C=[
+["LDL cholesterol (Friedewald)",["Total cholesterol (mg/dL)","HDL (mg/dL)","Triglycerides (mg/dL)"],(t,h,g)=>g>=400?"Not valid: TG is 400 or more":t-h-g/5,"mg/dL","TC − HDL − TG/5","Needs TG below 400; less accurate at low LDL."],
+["VLDL cholesterol",["Triglycerides (mg/dL)"],g=>g>=400?"Not valid: TG is 400 or more":g/5,"mg/dL","TG/5","Estimate for fasting samples."],
+["Non-HDL cholesterol",["Total cholesterol (mg/dL)","HDL (mg/dL)"],(t,h)=>t-h,"mg/dL","TC − HDL",""],
+["Estimated average glucose",["HbA1c (%)"],a=>28.7*a-46.7,"mg/dL","28.7 × HbA1c − 46.7","Unreliable with altered red cell lifespan."],
+["BUN from urea",["Urea (mg/dL)"],u=>u/2.14,"mg/dL","Urea ÷ 2.14",""],
+["eGFR (CKD-EPI 2021)",["Serum creatinine (mg/dL)","Age (years)",S],(c,a,s)=>{if(a<18)return"Adults only (18+)";const k=s?0.7:0.9,r=c/k;return 142*Math.min(r,1)**(s?-0.241:-0.302)*Math.max(r,1)**-1.2*0.9938**a*(s?1.012:1)},"mL/min/1.73 m²","CKD-EPI 2021 creatinine equation","Needs stable kidney function."],
+["Creatinine clearance (Cockcroft-Gault)",["Serum creatinine (mg/dL)","Age (years)","Weight (kg)",S],(c,a,w,s)=>a<18?"Adults only (18+)":(140-a)*w/(72*c)*(s?0.85:1),"mL/min","(140 − age) × weight ÷ (72 × creatinine), × 0.85 if female","Affected by body size and unstable kidney function."],
+["Anion gap",["Sodium (mmol/L)","Chloride (mmol/L)","Bicarbonate (mmol/L)"],(n,c,b)=>n-c-b,"mmol/L","Na − (Cl + HCO₃)","Potassium not included."],
+["Corrected calcium",["Total calcium (mg/dL)","Albumin (g/dL)"],(c,a)=>c+0.8*(4-a),"mg/dL","Ca + 0.8 × (4 − albumin)","Unreliable in critical illness; ionised calcium is preferred."],
+["Serum osmolality",["Sodium (mmol/L)","Glucose (mg/dL)","BUN (mg/dL)"],(n,g,b)=>2*n+g/18+b/2.8,"mOsm/kg","2Na + glucose/18 + BUN/2.8","Excludes alcohols."],
+["Globulin and A/G ratio",["Total protein (g/dL)","Albumin (g/dL)"],(t,a)=>t>a?`Globulin ${(t-a).toFixed(2)} g/dL, A/G ${(a/(t-a)).toFixed(2)}`:"Total protein must exceed albumin","","Globulin = TP − albumin",""],
+["Indirect bilirubin",["Total bilirubin (mg/dL)","Direct bilirubin (mg/dL)"],(t,d)=>d>t?"Direct cannot exceed total":t-d,"mg/dL","Total − direct",""],
+["Transferrin saturation",["Serum iron (µg/dL)","TIBC (µg/dL)"],(i,t)=>i/t*100,"%","Iron ÷ TIBC × 100",""],
+["MCV",["Haematocrit (%)","RBC (million/µL)"],(h,r)=>h*10/r,"fL","Hct × 10 ÷ RBC",""],
+["MCH",["Haemoglobin (g/dL)","RBC (million/µL)"],(h,r)=>h*10/r,"pg","Hb × 10 ÷ RBC",""],
+["MCHC",["Haemoglobin (g/dL)","Haematocrit (%)"],(h,c)=>h/c*100,"g/dL","Hb ÷ Hct × 100",""],
+["Corrected WBC (nRBC)",["Observed WBC (10³/µL)","nRBC per 100 WBC"],(w,n)=>w*100/(100+n),"10³/µL","WBC × 100 ÷ (100 + nRBC)","Check whether your analyser already corrects."],
+["Corrected reticulocyte count",["Reticulocytes (%)","Patient Hct (%)","Normal Hct (%)"],(r,h,n)=>r*h/n,"%","Retic × patient Hct ÷ normal Hct",""],
+["INR",["Patient PT (s)","Mean normal PT (s)","ISI"],(p,m,i)=>(p/m)**i,"","(PT ÷ MNPT) ^ ISI","Use the ISI for your reagent lot and instrument."],
+["BMI",["Weight (kg)","Height (cm)"],(w,h)=>w/(h/100)**2,"kg/m²","Weight ÷ height in metres²",""],
+["Dilution (C1V1 = C2V2)",["Stock concentration (C1)","Final concentration (C2)","Final volume (V2)"],(a,b,v)=>b>a?"Final cannot exceed stock":b*v/a,"volume of stock (same unit as V2)","V1 = C2 × V2 ÷ C1","Use the same unit for C1 and C2."],
+["Absolute differential counts (all)",["WBC (10³/µL)","Neutrophils (%)","Lymphocytes (%)","Monocytes (%)","Eosinophils (%)","Basophils (%)"],(w,...p)=>{const t=p.reduce((a,b)=>a+b,0);if(p.some(x=>x>100)||t>100.5)return"Percentages cannot exceed 100";return["ANC","ALC","AMC","AEC","ABC"].map((n,i)=>`${n} ${Math.round(w*p[i]*10)}`).join(", ")+" cells/µL"+(t<99.5?` (entered total ${+t.toFixed(1)}%)`:"")},"","WBC × % × 10","ANC neutrophils, ALC lymphocytes, AMC monocytes, AEC eosinophils, ABC basophils."],
+["ANC with bands",["WBC (10³/µL)","Segmented neutrophils (%)","Band neutrophils (%)"],(w,s,b)=>s+b>100?"Total exceeds 100%":w*(s+b)*10,"cells/µL","WBC × (segs + bands) × 10",""],
+["Neutrophil/lymphocyte ratio",["Neutrophils (%)","Lymphocytes (%)"],(n,l)=>n/l,"","Neutrophils ÷ lymphocytes",""],
+["Platelet/lymphocyte ratio",["Platelets (10³/µL)","Absolute lymphocytes (10³/µL)"],(p,l)=>p/l,"","Platelets ÷ ALC",""],
+["Absolute reticulocyte count",["Reticulocytes (%)","RBC (million/µL)"],(r,b)=>r*b*10,"10³/µL","Retic % × RBC × 10",""],
+["Reticulocyte production index",["Reticulocytes (%)","Patient Hct (%)","Normal Hct (%)"],(r,h,n)=>r*h/n/(h>=40?1:h>=30?1.5:h>=20?2:2.5),"","Corrected retic ÷ maturation factor",""],
+["Mentzer index",["MCV (fL)","RBC (million/µL)"],(m,r)=>m/r,"","MCV ÷ RBC","Screening only; does not diagnose thalassaemia."],
+["Manual cell count (Neubauer)",["Cells counted","Dilution factor","Large (1 mm²) squares counted"],(c,d,s)=>c*d/(s*0.1),"cells/µL","Cells × dilution ÷ (squares × 0.1)",""],
+["CSF WBC correction",["CSF WBC (/µL)","CSF RBC (/µL)","Blood WBC (10³/µL)","Blood RBC (million/µL)"],(c,r,w,b)=>Math.max(0,c-r*w/(b*1000)),"cells/µL","CSF WBC − CSF RBC × blood WBC ÷ blood RBC","For traumatic taps."],
+["UIBC",["TIBC (µg/dL)","Serum iron (µg/dL)"],(t,i)=>i>t?"Iron cannot exceed TIBC":t-i,"µg/dL","TIBC − iron",""],
+["Lipid ratios",["Total cholesterol (mg/dL)","HDL (mg/dL)","Triglycerides (mg/dL)"],(t,h,g)=>`TC/HDL ${(t/h).toFixed(2)}, TG/HDL ${(g/h).toFixed(2)}`,"","Each value ÷ HDL",""],
+["AST/ALT ratio",["AST (U/L)","ALT (U/L)"],(a,b)=>a/b,"","AST ÷ ALT",""],
+["BUN/creatinine ratio",["BUN (mg/dL)","Serum creatinine (mg/dL)"],(b,c)=>b/c,"","BUN ÷ creatinine",""],
+["HOMA-IR",["Fasting glucose (mg/dL)","Fasting insulin (µIU/mL)"],(g,i)=>g*i/405,"","Glucose × insulin ÷ 405",""],
+["Corrected sodium",["Sodium (mmol/L)","Glucose (mg/dL)"],(n,g)=>n+1.6*Math.max(0,g-100)/100,"mmol/L","Na + 1.6 × (glucose − 100) ÷ 100",""],
+["Osmolal gap",["Measured osmolality (mOsm/kg)","Calculated osmolality (mOsm/kg)"],(m,c)=>m-c,"mOsm/kg","Measured − calculated",""],
+["Glucose mg/dL to mmol/L",["Glucose (mg/dL)"],g=>g/18.016,"mmol/L","mg/dL ÷ 18.016",""],
+["24 hour creatinine clearance",["Urine creatinine (mg/dL)","24 h urine volume (mL)","Serum creatinine (mg/dL)"],(u,v,s)=>u*v/(s*1440),"mL/min","U × V ÷ (S × 1440)","Not adjusted for body surface area."],
+["24 hour urine protein",["Urine protein (mg/dL)","24 h urine volume (mL)"],(p,v)=>p*v/100,"mg/24 h","Protein × volume ÷ 100",""],
+["Urine protein/creatinine ratio",["Urine protein (mg/dL)","Urine creatinine (mg/dL)"],(p,c)=>p/c,"mg/mg","Protein ÷ creatinine",""],
+["Urine albumin/creatinine ratio",["Urine albumin (mg/L)","Urine creatinine (mg/dL)"],(a,c)=>a*100/c,"mg/g","Albumin × 100 ÷ creatinine",""],
+["FENa",["Urine sodium (mmol/L)","Serum creatinine (mg/dL)","Serum sodium (mmol/L)","Urine creatinine (mg/dL)"],(u,p,s,c)=>u*p/(s*c)*100,"%","(UNa × SCr) ÷ (SNa × UCr) × 100",""]];
+const zeroOK=["Neutrophils (%)","Lymphocytes (%)","Monocytes (%)","Eosinophils (%)","Basophils (%)","Segmented neutrophils (%)","Band neutrophils (%)","CSF WBC (/µL)","CSF RBC (/µL)","Cells counted","Urine protein (mg/dL)","Urine albumin (mg/L)","Urine sodium (mmol/L)","nRBC per 100 WBC","Direct bilirubin (mg/dL)","Final concentration (C2)","Reticulocytes (%)"];
+for(const [name,fields,fn,unit,formula,note] of C){
+const d=document.createElement("details");d.dataset.n=name.toLowerCase();
+d.innerHTML=`<summary>${name}</summary>`+fields.map(f=>Array.isArray(f)?`<label>${f[0]}<select>${f[1].map((o,i)=>`<option value="${i}">${o}</option>`).join("")}</select></label>`:`<label>${f}<input type="number" min="0" step="any" inputmode="decimal" data-z="${zeroOK.includes(f)?1:0}"></label>`).join("")+`<output aria-live="polite">Enter values</output><small>Formula: ${formula}. ${note}</small><button type="button">Clear</button>`;
+const els=[...d.querySelectorAll("input,select")],out=d.querySelector("output");
+d.addEventListener("input",()=>{
+if(els.some(e=>e.tagName==="INPUT"&&e.value===""))return out.textContent="Enter values";
+const v=els.map(e=>Number(e.value));
+if(els.some((e,i)=>e.tagName==="INPUT"&&(v[i]<0||(v[i]===0&&e.dataset.z==="0"))))return out.textContent="Check the values entered";
+const r=fn(...v);out.textContent=typeof r==="string"?r:Number.isFinite(r)?`${+r.toFixed(2)} ${unit}`:"Check the values entered"});
+d.querySelector("button").onclick=()=>{els.forEach(e=>e.value=e.tagName==="SELECT"?"0":"");out.textContent="Enter values"};
+list.append(d)}
+const G=["All","Chemistry","Blood","Other"];
+const blood=["Absolute differential counts (all)","ANC with bands","Neutrophil/lymphocyte ratio","Platelet/lymphocyte ratio","Absolute reticulocyte count","Reticulocyte production index","Mentzer index","Manual cell count (Neubauer)","MCV","MCH","MCHC","Corrected WBC (nRBC)","Corrected reticulocyte count","INR"],other=["BMI","Dilution (C1V1 = C2V2)"];
+[...list.children].forEach((d,i)=>{const n=C[i][0];d.dataset.g=blood.includes(n)?"Blood":other.includes(n)?"Other":"Chemistry"});
+let tab="All";
+const nav=document.querySelector("nav");
+function show(){let n=0;for(const d of list.children){d.hidden=!d.dataset.n.includes(q.value.trim().toLowerCase())||(tab!=="All"&&d.dataset.g!==tab);n+=!d.hidden}none.hidden=n>0;for(const b of nav.children)b.setAttribute("aria-pressed",b.textContent===tab)}
+for(const g of G){const b=document.createElement("button");b.type="button";b.textContent=g;b.onclick=()=>{tab=g;for(const d of list.children)d.open=false;show();scrollTo(0,0)};nav.append(b)}
+q.oninput=show;show();
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+</body></html>
